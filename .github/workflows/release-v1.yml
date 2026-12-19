@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/fernbend-cottage' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 -H 'Accept: application/vnd.github.raw+json' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/docs/index.html?ref=$GITHUB_SHA" > 'Fernbend.html'
+          echo '02ed7f55300593f241099cb754ed6c88aad34c069fc7dd14cba23aac6f4efcdd  Fernbend.html' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[Fernbend.html](https://github.com/Ma-Jt/fernbend-cottage/releases/download/v1.0.0/Fernbend.html)**（956 KiB）
+          
+          双击文件，在支持 WebGL 2 的浏览器中打开，可断网使用。
+          
+          小溪在屋前拐弯，木桥通向高山墙的小屋。从门前抬头能看见圆形阁楼窗，左侧茶亭里摆着一盏油灯。
+          
+          [在线试玩](https://ma-jt.github.io/fernbend-cottage/)　·　[图文介绍](https://github.com/Ma-Jt/fernbend-cottage#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `02ed7f55300593f241099cb754ed6c88aad34c069fc7dd14cba23aac6f4efcdd`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'Fernbend.html' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '蕨湾小筑 · Fernbend Cottage · v1.0.0' --notes-file notes.md
